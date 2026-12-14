@@ -67,9 +67,9 @@ Toda chamada de IA passa por `src/lib/server/ai.ts`. Esse arquivo valida a saíd
 ## 3. Supabase
 
 1. Crie um projeto em supabase.com.
-2. Aplique as migrações de `supabase/migrations/`, em ordem (`…_kedot_init.sql` e depois `…_kedot_routines.sql`), de uma destas formas:
-   - `supabase link` seguido de `supabase db push`;
-   - colar cada arquivo no SQL Editor.
+2. Crie as tabelas, de uma destas formas (só uma):
+   - colar `supabase/instalar-tudo.sql` no SQL Editor e clicar em Run. É a junção das migrações, para instalação nova;
+   - `supabase link` seguido de `supabase db push`, que aplica `supabase/migrations/` em ordem.
 
    A migração cria as tabelas com RLS forçado (cada conta só vê o que é seu), triggers de dono e as configurações padrão de cada novo usuário (fuso America/Maceio).
 3. Em Authentication → URL Configuration:

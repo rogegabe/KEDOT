@@ -195,13 +195,14 @@ end $$;
 -- Referências cruzadas também precisam pertencer ao mesmo usuário.
 create or replace function public.assert_same_owner() returns trigger language plpgsql security definer set search_path = public as $$
 begin
-  if tg_table_name in ('deliverables','tasks','checkpoints') and new.project_id is not null then
-    if not exists (select 1 from public.projects p where p.id = new.project_id and p.user_id = new.user_id) then
+  -- IFs aninhados: new.<campo> só pode ser lido nas tabelas que têm o campo.
+  if tg_table_name in ('deliverables','tasks','checkpoints') then
+    if new.project_id is not null and not exists (select 1 from public.projects p where p.id = new.project_id and p.user_id = new.user_id) then
       raise exception 'Projeto não pertence ao usuário';
     end if;
   end if;
-  if tg_table_name in ('checkpoints','inbox_items') and new.task_id is not null then
-    if not exists (select 1 from public.tasks t where t.id = new.task_id and t.user_id = new.user_id) then
+  if tg_table_name in ('checkpoints','inbox_items') then
+    if new.task_id is not null and not exists (select 1 from public.tasks t where t.id = new.task_id and t.user_id = new.user_id) then
       raise exception 'Tarefa não pertence ao usuário';
     end if;
   end if;
