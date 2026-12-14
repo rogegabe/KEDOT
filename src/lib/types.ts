@@ -33,6 +33,8 @@ export interface Project extends Owned {
   claude_url: string | null;
   default_destination: Destination;
   archived: boolean;
+  /** Quando o projeto foi entregue; vazio enquanto está em andamento. */
+  delivered_at: string | null;
 }
 
 export interface Deliverable extends Owned {

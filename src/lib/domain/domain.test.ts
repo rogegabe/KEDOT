@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Checkpoint, Deliverable, Project, Settings, Task } from "../types";
 import { DEFAULT_SETTINGS } from "../types";
 import { buildPlan, validateBlocks } from "./planner";
-import { projectProgress } from "./progress";
+import { deliveryChange, projectProgress } from "./progress";
 import { buildBasePrompt, isNewChatUrl, MAX_PREFILL_URL, newChatUrl, openUrlFor, resolveDestination } from "./prompts";
 import { dueReminders, remindersFor, upcomingReminders } from "./reminders";
 import { addDays, localDate, localTime, zonedToUtc } from "./time";
@@ -19,7 +19,7 @@ function task(id: string, over: Partial<Task> = {}): Task {
 const project: Project = {
   id: "p1", user_id: "u", created_at: now, updated_at: now, name: "WELL WIN", goal: "Lançar o módulo de Price Action",
   due_date: null, stage: "Gravação", next_step: "Criar exercício", chatgpt_url: "https://chatgpt.com/c/x",
-  claude_url: "https://claude.ai/chat/y", default_destination: "claude", archived: false,
+  claude_url: "https://claude.ai/chat/y", default_destination: "claude", archived: false, delivered_at: null,
 };
 const settings: Settings = { user_id: "u", ...DEFAULT_SETTINGS };
 
@@ -40,6 +40,23 @@ describe("progresso", () => {
   });
   it("mostra a etapa quando não há entregas", () => {
     expect(projectProgress(project, []).label).toBe("Etapa: Gravação");
+  });
+});
+
+describe("projeto entregue", () => {
+  const d = (done: boolean, project_id = "p1") => ({ project_id, done });
+  const open = { id: "p1", delivered_at: null };
+  const delivered = { id: "p1", delivered_at: now };
+  it("entrega ao concluir a última entrega, sem olhar outros projetos", () => {
+    expect(deliveryChange(open, [d(true), d(true), d(false, "p2")], false, now)).toEqual({ delivered_at: now });
+    expect(deliveryChange(open, [d(true), d(false)], false, now)).toBeNull();
+    expect(deliveryChange(open, [], false, now)).toBeNull();
+  });
+  it("reabre quando surge uma entrega pendente", () => {
+    expect(deliveryChange(delivered, [d(true), d(false)], true, now)).toEqual({ delivered_at: null });
+  });
+  it("mantém entregue o projeto marcado à mão com pendências", () => {
+    expect(deliveryChange(delivered, [d(true), d(false)], false, now)).toBeNull();
   });
 });
 

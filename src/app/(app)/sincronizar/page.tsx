@@ -9,6 +9,7 @@ import { api, ApiError } from "@/lib/client/api";
 import { copyAndOpen, copyText } from "@/lib/client/clipboard";
 import { buildImportRequestPrompt, buildOverviewPrompt, type ImportItem } from "@/lib/domain/chatgpt-sync";
 import { newChatUrl } from "@/lib/domain/prompts";
+import { isActiveProject } from "@/lib/domain/progress";
 import type { Snapshot } from "@/lib/types";
 
 export default function SincronizarPage() {
@@ -46,7 +47,7 @@ function Sync({ data }: { data: Snapshot }) {
   const overviewRef = useRef<HTMLTextAreaElement>(null);
 
   const request = useMemo(
-    () => buildImportRequestPrompt({ today, projects: data.projects.filter((p) => !p.archived), routines: data.routines }),
+    () => buildImportRequestPrompt({ today, projects: data.projects.filter(isActiveProject), routines: data.routines }),
     [today, data.projects, data.routines],
   );
   const overview = useMemo(() => buildOverviewPrompt({ today, ...data }), [today, data]);

@@ -40,7 +40,7 @@ Qualquer coisa me avise.`;
 
 const project: Project = {
   id: "p1", ...owned, name: "WELL WIN", goal: "Lançar o módulo", due_date: null, stage: "Produção", next_step: "Criar exercício",
-  chatgpt_url: null, claude_url: null, default_destination: "chatgpt", archived: false,
+  chatgpt_url: null, claude_url: null, default_destination: "chatgpt", archived: false, delivered_at: null,
 };
 const deliv = (id: string, title: string, done: boolean): Deliverable => ({ id, ...owned, project_id: "p1", title, done, done_at: null, position: 0 });
 const task = (id: string, title: string, over: Partial<Task> = {}): Task => ({

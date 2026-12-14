@@ -3,6 +3,7 @@ import { useState } from "react";
 import { api } from "@/lib/client/api";
 import { useStore } from "@/lib/client/store";
 import { isOpen } from "@/lib/client/selectors";
+import { isActiveProject } from "@/lib/domain/progress";
 import type { Snapshot, Task } from "@/lib/types";
 import { Sheet } from "./ui";
 
@@ -21,7 +22,7 @@ export function TaskSheet({ data, task, initial, onClose }: { data: Snapshot; ta
   const [f, setF] = useState<Draft>(() => ({ ...EMPTY, ...(task ?? {}), ...(initial ?? {}) }));
   const [busy, setBusy] = useState(false);
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setF((x) => ({ ...x, [k]: v }));
-  const projects = data.projects.filter((p) => !p.archived || p.id === f.project_id);
+  const projects = data.projects.filter((p) => isActiveProject(p) || p.id === f.project_id);
   const deps = data.tasks.filter((t) => t.id !== task?.id && (isOpen(t) || f.depends_on.includes(t.id)) && (!f.project_id || t.project_id === f.project_id));
   const project = projects.find((p) => p.id === f.project_id);
 

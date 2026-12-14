@@ -2,11 +2,12 @@ import { route, readJson } from "@/lib/server/http";
 import { getRepo } from "@/lib/server/repo";
 import { HttpError } from "@/lib/server/auth";
 import { editable, ownsReferences } from "@/lib/server/editable";
+import { syncDelivery } from "@/lib/server/delivery";
 import { NextResponse } from "next/server";
 import { validateBlocks } from "@/lib/domain/planner";
 import { commitmentsOn } from "@/lib/domain/routines";
 import { fromMin, toMin } from "@/lib/domain/time";
-import type { Task } from "@/lib/types";
+import type { Deliverable, Task } from "@/lib/types";
 
 type Ctx = { params: Promise<{ table: string; id: string }> };
 
@@ -20,6 +21,10 @@ export const PATCH = route<Ctx>(async (req, { params }) => {
   const patch = spec.update.parse(await readJson(req)) as Record<string, unknown>;
   await ownsReferences(repo, patch);
 
+  if (spec.table === "projects" && "delivered" in patch) {
+    patch.delivered_at = patch.delivered ? new Date().toISOString() : null;
+    delete patch.delivered;
+  }
   if (spec.table === "deliverables" && "done" in patch) {
     patch.done_at = patch.done ? new Date().toISOString() : null;
   }
@@ -55,7 +60,11 @@ export const PATCH = route<Ctx>(async (req, { params }) => {
       }
     }
   }
-  return repo.update(spec.table, id, patch);
+  const updated = await repo.update(spec.table, id, patch);
+  if (spec.table === "deliverables" && "done" in patch) {
+    await syncDelivery(repo, (updated as Deliverable).project_id, !patch.done);
+  }
+  return updated;
 });
 
 export const DELETE = route<Ctx>(async (_req, { params }) => {

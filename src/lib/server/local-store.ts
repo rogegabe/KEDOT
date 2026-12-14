@@ -63,7 +63,7 @@ export function localSettings(db: Db, userId: string): Settings {
 }
 
 const DEFAULTS: { [K in TableName]?: Partial<Tables[K]> } = {
-  projects: { goal: "", stage: "", next_step: "", due_date: null, chatgpt_url: null, claude_url: null, default_destination: "chatgpt", archived: false },
+  projects: { goal: "", stage: "", next_step: "", due_date: null, chatgpt_url: null, claude_url: null, default_destination: "chatgpt", archived: false, delivered_at: null },
   deliverables: { done: false, done_at: null, position: 0 },
   tasks: {
     project_id: null, description: "", priority: 2, duration_min: 45, due_date: null, status: "todo", depends_on: [],

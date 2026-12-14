@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
-import { use, useState } from "react";
+import { useRouter } from "next/navigation";
+import { use, useEffect, useRef, useState } from "react";
 import { Loadable, ProgressBar, Empty } from "@/components/ui";
 import { ProjectSheet } from "@/components/ProjectForm";
 import { TaskSheet } from "@/components/TaskForm";
@@ -10,7 +11,7 @@ import { useStore } from "@/lib/client/store";
 import { api } from "@/lib/client/api";
 import { isOpen, PRIORITY_LABEL, STATUS_LABEL } from "@/lib/client/selectors";
 import { projectProgress } from "@/lib/domain/progress";
-import { formatDateShort, formatDuration } from "@/lib/domain/time";
+import { formatDateShort, formatDuration, localDate } from "@/lib/domain/time";
 import type { Project, Snapshot } from "@/lib/types";
 
 export default function ProjetoPage({ params }: { params: Promise<{ id: string }> }) {
@@ -34,6 +35,8 @@ export default function ProjetoPage({ params }: { params: Promise<{ id: string }
 
 function ProjectDetail({ data, project }: { data: Snapshot; project: Project }) {
   const { run } = useStore();
+  const router = useRouter();
+  const [leaving, setLeaving] = useState(false);
   const [editing, setEditing] = useState(false);
   const [newTask, setNewTask] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -46,6 +49,23 @@ function ProjectDetail({ data, project }: { data: Snapshot; project: Project }) 
   const history = data.checkpoints.filter((c) => c.project_id === project.id).sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
   const resumeTasks = openTasks.length ? openTasks : tasks;
 
+  // Ao virar "entregue" com a tela aberta, a página encolhe e volta para a lista de projetos.
+  const wasDelivered = useRef(Boolean(project.delivered_at));
+  const isDelivered = Boolean(project.delivered_at);
+  useEffect(() => {
+    if (!isDelivered) {
+      wasDelivered.current = false;
+      return;
+    }
+    if (wasDelivered.current || saving) return;
+    setLeaving(true);
+    const t = setTimeout(() => router.push(`/projetos?entregue=${project.id}`), 420);
+    return () => clearTimeout(t);
+  }, [isDelivered, saving, project.id, router]);
+
+  const setDelivered = (delivered: boolean) =>
+    run(() => api(`/api/data/projects/${project.id}`, { method: "PATCH", body: { delivered } }), { success: delivered ? "Projeto entregue" : "Projeto reaberto" });
+
   async function addDeliverable(e: React.FormEvent) {
     e.preventDefault();
     if (!deliv.trim()) return;
@@ -54,13 +74,18 @@ function ProjectDetail({ data, project }: { data: Snapshot; project: Project }) 
   }
 
   return (
-    <>
+    <div className={leaving ? "page-minimize" : undefined}>
       <div className="row" style={{ marginBottom: 8 }}>
         <Link href="/projetos" className="btn btn-text" style={{ paddingLeft: 0 }}><IconBack className="i" /> Projetos</Link>
       </div>
       <header className="spread" style={{ alignItems: "flex-start", marginBottom: 6 }}>
         <div className="grow">
           <h1>{project.name}</h1>
+          {project.delivered_at && (
+            <span className="chip mint" style={{ marginTop: 6, marginRight: 6 }}>
+              Entregue em {formatDateShort(localDate(new Date(project.delivered_at), data.settings.timezone))}
+            </span>
+          )}
           {project.archived && <span className="chip" style={{ marginTop: 6 }}>Arquivado</span>}
         </div>
         <button className="btn btn-ghost btn-small" onClick={() => setEditing(true)}>Editar</button>
@@ -117,7 +142,9 @@ function ProjectDetail({ data, project }: { data: Snapshot; project: Project }) 
                 <input
                   type="checkbox"
                   checked={d.done}
-                  onChange={(e) => run(() => api(`/api/data/deliverables/${d.id}`, { method: "PATCH", body: { done: e.target.checked } }), { success: e.target.checked ? "Entrega concluída" : "Entrega reaberta" })}
+                  onChange={(e) => run(() => api(`/api/data/deliverables/${d.id}`, { method: "PATCH", body: { done: e.target.checked } }), {
+                    success: !e.target.checked ? "Entrega reaberta" : !project.delivered_at && deliverables.every((x) => x.done || x.id === d.id) ? "Projeto entregue" : "Entrega concluída",
+                  })}
                 />
                 <span style={d.done ? { color: "var(--cinza-petroleo)", textDecoration: "line-through" } : undefined}>{d.title}</span>
               </label>
@@ -187,6 +214,11 @@ function ProjectDetail({ data, project }: { data: Snapshot; project: Project }) 
       </section>
 
       <section className="section">
+        {!project.archived && (
+          <button className={`btn btn-block ${project.delivered_at ? "btn-ghost" : "btn-dark"}`} style={{ marginBottom: 8 }} onClick={() => setDelivered(!project.delivered_at)}>
+            {project.delivered_at ? "Reabrir projeto" : "Marcar como entregue"}
+          </button>
+        )}
         <button
           className="btn btn-text"
           onClick={() => run(() => api(`/api/data/projects/${project.id}`, { method: "PATCH", body: { archived: !project.archived } }), { success: project.archived ? "Projeto reativado" : "Projeto arquivado" })}
@@ -198,6 +230,6 @@ function ProjectDetail({ data, project }: { data: Snapshot; project: Project }) 
       {editing && <ProjectSheet project={project} onClose={() => setEditing(false)} />}
       {newTask && <TaskSheet data={data} initial={{ project_id: project.id }} onClose={() => setNewTask(false)} />}
       {saving && <CheckpointSheet data={data} tasks={resumeTasks} onClose={() => setSaving(false)} />}
-    </>
+    </div>
   );
 }

@@ -71,6 +71,8 @@ Toda chamada de IA passa por `src/lib/server/ai.ts`. Esse arquivo valida a saíd
    - colar `supabase/instalar-tudo.sql` no SQL Editor e clicar em Run. É a junção das migrações, para instalação nova;
    - `supabase link` seguido de `supabase db push`, que aplica `supabase/migrations/` em ordem.
 
+   Banco já instalado: rode só as migrações novas. A aba "Entregues" precisa de `20261214010000_kedot_delivered.sql`, executada antes de publicar o código.
+
    A migração cria as tabelas com RLS forçado (cada conta só vê o que é seu), triggers de dono e as configurações padrão de cada novo usuário (fuso America/Maceio).
 3. Em Authentication → URL Configuration:
    - Site URL: a sua URL;

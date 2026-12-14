@@ -213,6 +213,23 @@ p { margin: 0; }
 .toast.error { background: var(--alerta); }
 @media (min-width: 900px) { .saved-toast, .toast { bottom: 28px; left: calc(50% + 124px); } }
 
+/* Projetos: abas e passagem para "Entregues" ---------------------------------------- */
+.tabs { display: flex; gap: 4px; margin-bottom: 12px; overflow-x: auto; }
+.tabs .btn { flex: none; }
+.tabs .count { font-size: 12px; opacity: 0.7; font-variant-numeric: tabular-nums; }
+.project-slot { display: grid; grid-template-rows: 1fr; margin-bottom: 10px; }
+.project-slot > div { min-height: 0; min-width: 0; }
+.project-slot.leaving { animation: slot-collapse 0.6s ease-in 0.5s forwards; transform-origin: top center; pointer-events: none; }
+.project-slot.leaving > div { overflow: hidden; }
+@keyframes slot-collapse {
+  40% { opacity: 1; transform: scale(0.94); grid-template-rows: 1fr; margin-bottom: 10px; }
+  100% { opacity: 0; transform: scale(0.8) translateY(-24px); grid-template-rows: 0fr; margin-bottom: 0; }
+}
+.tab-receive { animation: tab-receive 0.5s ease-out 0.85s; }
+@keyframes tab-receive { 50% { background: var(--menta); color: var(--petroleo); transform: scale(1.06); } }
+.page-minimize { animation: page-minimize 0.42s ease-in forwards; transform-origin: top center; pointer-events: none; }
+@keyframes page-minimize { to { opacity: 0; transform: scale(0.86); } }
+
 /* Linha do tempo ------------------------------------------------------------------- */
 .timeline { list-style: none; margin: 0; padding: 0; }
 .timeline li { display: grid; grid-template-columns: 52px 14px 1fr; gap: 10px; padding: 10px 0; align-items: start; }

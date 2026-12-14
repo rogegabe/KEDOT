@@ -2,6 +2,7 @@ import * as z from "zod/v4";
 import { route, readJson } from "@/lib/server/http";
 import { getRepo } from "@/lib/server/repo";
 import { HttpError } from "@/lib/server/auth";
+import { syncDelivery } from "@/lib/server/delivery";
 
 const body = z.object({
   task_id: z.string().uuid(),
@@ -46,6 +47,7 @@ export const POST = route(async (req) => {
         await repo.update("deliverables", id, { done: true, done_at: new Date().toISOString() });
       }
     }
+    if (input.completed_deliverable_ids.length) await syncDelivery(repo, task.project_id, false);
   }
   return { checkpoint };
 });

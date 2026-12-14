@@ -1,6 +1,7 @@
 import * as z from "zod/v4";
 import { route, readJson } from "@/lib/server/http";
 import { getRepo } from "@/lib/server/repo";
+import { isActiveProject } from "@/lib/domain/progress";
 import { AiUnavailableError, aiStructureIdea } from "@/lib/server/ai";
 
 const body = z.object({ text: z.string().trim().min(1).max(4000) });
@@ -9,7 +10,7 @@ const body = z.object({ text: z.string().trim().min(1).max(4000) });
 export const POST = route(async (req) => {
   const { text } = body.parse(await readJson(req));
   const repo = await getRepo();
-  const projects = (await repo.list("projects")).filter((p) => !p.archived);
+  const projects = (await repo.list("projects")).filter(isActiveProject);
   try {
     const suggestion = await aiStructureIdea({ text, projects: projects.map((p) => ({ id: p.id, name: p.name, goal: p.goal })) });
     return { suggestion, ai: true };

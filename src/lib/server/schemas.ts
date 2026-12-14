@@ -22,6 +22,8 @@ export const projectSchema = z.object({
   default_destination: z.enum(["claude", "chatgpt"]),
   archived: z.boolean(),
 });
+/** delivered vira a data delivered_at no servidor. */
+export const projectPatchSchema = projectSchema.partial().extend({ delivered: z.boolean().optional() });
 
 export const deliverableSchema = z.object({
   project_id: z.string().uuid(),

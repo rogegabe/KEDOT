@@ -5,7 +5,7 @@
  * Também gera o caminho inverso: um panorama de todos os projetos para colar no chat.
  */
 import type { CalendarEvent, Checkpoint, Deliverable, Project, Routine, Settings, Task } from "../types";
-import { projectProgress } from "./progress";
+import { isActiveProject, projectProgress } from "./progress";
 import { formatWeekdays, WEEKDAY_SHORT } from "./routines";
 import { formatDateShort, formatDuration, isValidDate, isValidTime, toMin } from "./time";
 
@@ -438,7 +438,7 @@ export function buildOverviewPrompt(d: {
     for (const e of upcoming) lines.push(`- ${formatDateShort(e.date)} ${e.start_time}–${e.end_time}: ${e.title}`);
   }
 
-  const active = d.projects.filter((p) => !p.archived);
+  const active = d.projects.filter(isActiveProject);
   const openTasks = (pid: string | null) =>
     d.tasks.filter((t) => t.project_id === pid && t.status !== "done" && t.status !== "canceled").sort((a, b) => a.priority - b.priority);
   const taskLine = (t: Task) =>

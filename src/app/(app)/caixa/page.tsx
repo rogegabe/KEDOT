@@ -6,6 +6,7 @@ import { AiBadge, Loadable, Sheet } from "@/components/ui";
 import { IconSparkle } from "@/components/Icons";
 import { useStore } from "@/lib/client/store";
 import { api } from "@/lib/client/api";
+import { isActiveProject } from "@/lib/domain/progress";
 import type { InboxItem, Snapshot } from "@/lib/types";
 
 interface Suggestion {
@@ -171,7 +172,7 @@ function ReviewSheet({
         <label className="field"><span>Projeto</span>
           <select className="select" value={f.project_id ?? ""} onChange={(e) => setF({ ...f, project_id: e.target.value || null })}>
             <option value="">Sem projeto</option>
-            {data.projects.filter((p) => !p.archived).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+            {data.projects.filter(isActiveProject).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
           </select>
         </label>
         <label className="field"><span>Próxima ação e detalhes</span>

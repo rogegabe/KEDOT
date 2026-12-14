@@ -3,7 +3,7 @@ import type * as z from "zod/v4";
 import type { TableName } from "../types";
 import { HttpError } from "./auth";
 import type { Repo } from "./repo";
-import { deliverableSchema, eventSchema, inboxSchema, projectSchema, routinePatchSchema, routineSchema, taskSchema } from "./schemas";
+import { deliverableSchema, eventSchema, inboxSchema, projectPatchSchema, projectSchema, routinePatchSchema, routineSchema, taskSchema } from "./schemas";
 
 interface Spec {
   table: TableName;
@@ -16,7 +16,7 @@ const SPECS: Record<string, Spec> = {
   projects: {
     table: "projects",
     create: projectSchema,
-    update: projectSchema.partial(),
+    update: projectPatchSchema,
     defaults: { goal: "", due_date: null, stage: "", next_step: "", chatgpt_url: null, claude_url: null, default_destination: "chatgpt", archived: false },
   },
   deliverables: { table: "deliverables", create: deliverableSchema, update: deliverableSchema.partial(), defaults: { done: false, position: 0 } },

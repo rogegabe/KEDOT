@@ -2,6 +2,7 @@ import * as z from "zod/v4";
 import { NextResponse } from "next/server";
 import { route, readJson } from "@/lib/server/http";
 import { getRepo } from "@/lib/server/repo";
+import { syncDelivery } from "@/lib/server/delivery";
 import { ImportParseError, parseImport, planImport, projectChanges, type ImportDoc, type TaskIn } from "@/lib/domain/chatgpt-sync";
 import type { Task } from "@/lib/types";
 
@@ -40,6 +41,7 @@ export const POST = route(async (req) => {
   const skip = new Set(input.skip);
   const projectIds = new Map<string, string>(); // chave do projeto → id
   for (const it of items) if (it.kind === "project" && it.existingId) projectIds.set(it.key, it.existingId);
+  const touched = new Map<string, boolean>(); // projetos com entregas alteradas → ganhou entrega pendente?
   const count = { created: 0, updated: 0 };
   const now = new Date().toISOString();
 
@@ -87,12 +89,15 @@ export const POST = route(async (req) => {
       const d = doc.projects[Number(m[2])].deliverables[Number(m[4])];
       if (it.action === "complete" && it.existingId) {
         await repo.update("deliverables", it.existingId, { done: true, done_at: now });
+        const owner = projectIds.get(pKey);
+        if (owner) touched.set(owner, touched.get(owner) ?? false);
         count.updated++;
       } else if (it.action === "create") {
         const projectId = projectIds.get(pKey);
         if (!projectId) continue; // projeto desmarcado
         const position = deliverables.filter((x) => x.project_id === projectId).length + Number(m[4]);
         await repo.insert("deliverables", { project_id: projectId, title: d.title, done: d.done, done_at: d.done ? now : null, position });
+        touched.set(projectId, (touched.get(projectId) ?? false) || !d.done);
         count.created++;
       }
     } else if (it.kind === "task") {
@@ -114,5 +119,6 @@ export const POST = route(async (req) => {
       count.created++;
     }
   }
+  for (const [projectId, reopened] of touched) await syncDelivery(repo, projectId, reopened);
   return { ok: true, ...count };
 });
